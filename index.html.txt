@@ -1,0 +1,493 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Бриле: Осенняя история — Эпизод 1</title>
+    <style>
+        * {
+            box-sizing: border-box;
+            user-select: none;
+        }
+        body, html {
+            margin: 0;
+            padding: 0;
+            width: 100%;
+            height: 100%;
+            overflow: hidden;
+            font-family: 'Cinzel', 'Georgia', serif;
+            background: #000;
+            color: #fff;
+        }
+        #game-container {
+            position: relative;
+            max-width: 500px;
+            height: 100%;
+            margin: 0 auto;
+            background-image: url('2xjpgx1e774d.jpg');
+            background-size: cover;
+            background-position: center;
+            overflow: hidden;
+            box-shadow: 0 0 30px rgba(0,0,0,0.8);
+            border-left: 1px solid #3d2618;
+            border-right: 1px solid #3d2618;
+        }
+        #bg-overlay {
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: rgba(18, 10, 5, 0.3);
+            transition: background 0.5s;
+            z-index: 1;
+        }
+        /* Top bar with stats */
+        #top-bar {
+            position: absolute;
+            top: 15px;
+            left: 5%;
+            width: 90%;
+            display: flex;
+            justify-content: space-between;
+            z-index: 10;
+            pointer-events: none;
+        }
+        .stat-badge {
+            background: rgba(26, 15, 10, 0.85);
+            border: 1px solid #c99351;
+            border-radius: 20px;
+            padding: 6px 12px;
+            font-size: 13px;
+            font-weight: bold;
+            display: flex;
+            align-items: center;
+            gap: 6px;
+            box-shadow: 0 4px 10px rgba(0,0,0,0.5);
+            text-shadow: 0 1px 3px #000;
+        }
+        /* Notification banner */
+        #notification {
+            position: absolute;
+            top: 70px;
+            left: 50%;
+            transform: translateX(-50%) translateY(-20px);
+            width: 85%;
+            background: linear-gradient(135deg, #1f1107, #3b2211, #1f1107);
+            border: 1px solid #c99351;
+            border-radius: 8px;
+            padding: 10px 15px;
+            text-align: center;
+            font-size: 13px;
+            color: #f7e2c4;
+            box-shadow: 0 6px 15px rgba(0,0,0,0.7);
+            opacity: 0;
+            transition: all 0.4s ease;
+            z-index: 100;
+            pointer-events: none;
+            letter-spacing: 0.5px;
+        }
+        #notification.show {
+            opacity: 1;
+            transform: translateX(-50%) translateY(0);
+        }
+        /* Character Sprite */
+        #sprite-container {
+            position: absolute;
+            bottom: 22%;
+            left: 50%;
+            transform: translateX(-50%) scale(0.9);
+            width: 90%;
+            height: 65%;
+            z-index: 2;
+            opacity: 0;
+            transition: opacity 0.5s ease, transform 0.5s ease;
+            pointer-events: none;
+            display: flex;
+            justify-content: center;
+            align-items: flex-end;
+        }
+        #sprite {
+            max-height: 100%;
+            max-width: 100%;
+            object-fit: contain;
+            filter: drop-shadow(0 10px 15px rgba(0,0,0,0.7));
+        }
+        #sprite-container.active {
+            opacity: 1;
+            transform: translateX(-50%) scale(1);
+        }
+        /* Dialog box */
+        #dialog-box {
+            position: absolute;
+            bottom: 25px;
+            left: 5%;
+            width: 90%;
+            background: linear-gradient(180deg, rgba(30, 18, 10, 0.95) 0%, rgba(18, 10, 5, 0.98) 100%);
+            border: 1px solid rgba(201, 147, 81, 0.7);
+            border-radius: 12px;
+            padding: 16px 20px 20px 20px;
+            z-index: 10;
+            box-shadow: 0 8px 25px rgba(0,0,0,0.8);
+            display: flex;
+            flex-direction: column;
+            gap: 6px;
+            cursor: pointer;
+            box-shadow: inset 0 1px 3px rgba(255,255,255,0.1);
+        }
+        #char-name {
+            font-family: 'Georgia', serif;
+            font-size: 15px;
+            font-weight: bold;
+            color: #dcb375;
+            text-transform: uppercase;
+            letter-spacing: 1.5px;
+            margin-bottom: 2px;
+            border-bottom: 1px solid rgba(201, 147, 81, 0.3);
+            padding-bottom: 3px;
+            align-self: flex-start;
+        }
+        #dialog-text {
+            font-size: 14px;
+            line-height: 1.5;
+            color: #f3e9dc;
+            min-height: 50px;
+        }
+        .tap-prompt {
+            align-self: flex-end;
+            font-size: 10px;
+            color: #9c7b52;
+            letter-spacing: 1px;
+            animation: pulse 1.5s infinite;
+            margin-top: 5px;
+        }
+        @keyframes pulse {
+            0% { opacity: 0.4; }
+            50% { opacity: 1; }
+            100% { opacity: 0.4; }
+        }
+        /* Choices container */
+        #choices-container {
+            position: absolute;
+            bottom: 40px;
+            left: 5%;
+            width: 90%;
+            z-index: 20;
+            display: none;
+            flex-direction: column;
+            gap: 12px;
+        }
+        .choice-btn {
+            background: linear-gradient(135deg, #2b170c 0%, #170d06 100%);
+            border: 1px solid #c99351;
+            border-radius: 8px;
+            padding: 14px 18px;
+            color: #f7e2c4;
+            font-size: 13.5px;
+            text-align: center;
+            cursor: pointer;
+            box-shadow: 0 4px 12px rgba(0,0,0,0.6);
+            transition: all 0.2s ease;
+            font-weight: 500;
+        }
+        .choice-btn:hover, .choice-btn:active {
+            background: linear-gradient(135deg, #4d2b16 0%, #2b170c 100%);
+            border-color: #ffd899;
+            transform: scale(1.02);
+            color: #fff;
+        }
+    </style>
+</head>
+<body>
+
+<div id="game-container">
+    <div id="bg-overlay"></div>
+    
+    <!-- Top Stats -->
+    <div id="top-bar">
+        <div class="stat-badge" title="Уют">☕️ Уют: <span id="stat-cozy">0</span></div>
+        <div class="stat-badge" title="Азарт">✨ Азарт: <span id="stat-bold">0</span></div>
+        <div class="stat-badge" title="Отношения с Марком">❤️ Марк: <span id="stat-mark">0</span></div>
+    </div>
+
+    <!-- Notification -->
+    <div id="notification">Ваш выбор повлиял на историю!</div>
+
+    <!-- Mark Sprite -->
+    <div id="sprite-container">
+        <img id="sprite" src="720604-4-final_ready.jpg" alt="Марк">
+    </div>
+
+    <!-- Choices Box -->
+    <div id="choices-container"></div>
+
+    <!-- Dialog Box -->
+    <div id="dialog-box" onclick="nextStep()">
+        <div id="char-name">Автор</div>
+        <div id="dialog-text">Осенний вечер обрушился на город внезапно, словно холодное ведро воды...</div>
+        <div class="tap-prompt">Нажмите, чтобы продолжить ▶</div>
+    </div>
+</div>
+
+<script>
+    let cozy = 0;
+    let bold = 0;
+    let mark = 0;
+    let step = 0;
+
+    const gameData = {
+        0: {
+            speaker: "Автор",
+            text: "Октябрьский ливень застал тебя посреди улицы. Зонт предательски вывернуло наизнанку порывом ветра, а пальто насквозь пропиталось ледяной сыростью.",
+            sprite: false,
+            bgTint: "rgba(18, 10, 5, 0.4)"
+        },
+        1: {
+            speaker: "Автор",
+            text: "Сквозь пелену дождя ты замечаешь тёплый, золотистый свет в окнах старого дома. Рядом со входом мокнет деревянный штендер.",
+            sprite: false
+        },
+        2: {
+            speaker: "Вывеска «Бриле»",
+            text: "«Зонт вывернуло наизнанку? Заходи в \"Бриле\" — у нас тут зона безветрия и бесплатных улыбок».",
+            sprite: false
+        },
+        3: {
+            speaker: "Автор",
+            text: "Ты толкаешь тяжёлую дверь. Дверной колокольчик тихо звенит. Тебя мгновенно окутывает густой аромат корицы, молотого кофе и тепла деревянных балок.",
+            sprite: false
+        },
+        4: {
+            speaker: "Автор",
+            text: "За стойкой возится парень с охапкой кудрявых каштановых волос и россыпью веснушек. Он увлечённо протирает кофемашину, напевая что-то под нос.",
+            sprite: true
+        },
+        5: {
+            speaker: "Марк",
+            text: "Ого, ещё одна жертва октябрьского шторма! Привет. Проходи скорее, не стой у порога, там сквозит.",
+            sprite: true
+        },
+        6: {
+            speaker: "Марк",
+            text: "Судя по твоему виду, тебе срочно нужно что-то горячее. Или сухие полотенца. Или и то, и другое сразу?",
+            sprite: true,
+            choices: [
+                {
+                    text: "«Лучше горячий кофе. Кажется, я превращаюсь в сосульку»",
+                    action: () => {
+                        cozy += 1;
+                        mark += 1;
+                        notify("☕️ +1 Уют | ❤️ Отношения с Марком улучшились");
+                        goTo(7);
+                    }
+                },
+                {
+                    text: "«Пожалуй, полотенце. Иначе я затоплю вам весь пол»",
+                    action: () => {
+                        bold += 1;
+                        mark += 1;
+                        notify("✨ +1 Азарт | ❤️ Марку понравилась твоя практичность");
+                        goTo(8);
+                    }
+                },
+                {
+                    text: "«Я просто переждать... Штендер у входа обещал бесплатные улыбки»",
+                    action: () => {
+                        bold += 1;
+                        mark += 2;
+                        notify("✨ +1 Азарт | ❤️ Марк оценил твоё внимание к деталям!");
+                        goTo(9);
+                    }
+                }
+            ]
+        },
+        7: {
+            speaker: "Марк",
+            text: "«Сосулькам у нас вход строго воспрещён, так что будем срочно размораживать. Сейчас сотворю фирменный раф с печёным яблоком и шалфеем».",
+            sprite: true,
+            next: 10
+        },
+        8: {
+            speaker: "Марк",
+            text: "«Пол — пустяки, а вот за пальто обидно. Держи полотенце, и присаживайся ближе к батарее. А я пока заварю какао с копчёной паприкой».",
+            sprite: true,
+            next: 10
+        },
+        9: {
+            speaker: "Марк",
+            text: "Он расплывается в довольной улыбке: «Ага! Работает реклама! Держи первую порцию — за счёт заведения. А к улыбке положен согревающий чай с инжиром».",
+            sprite: true,
+            next: 10
+        },
+        10: {
+            speaker: "Марк",
+            text: "Пока напиток дымится в керамической чашке, Марк кивает в сторону дальнего стеллажа: «Слушай, пока ты оттаиваешь... У нас тут традиция есть. Видишь стену с чашками?»",
+            sprite: true
+        },
+        11: {
+            speaker: "Марк",
+            text: "«Это \"Стена отложенных историй\". Гости оставляют в чашках записки с пожеланиями или тайнами для тех, кому паршиво. Выбери любую чашку, какая приглянется».",
+            sprite: true
+        },
+        12: {
+            speaker: "Автор",
+            text: "Ты подходишь к винтажному стеллажу. Десятки разномастных чашек хранят свернутые пожелтевшие записки. Твой взгляд цепляет три из них:",
+            sprite: false,
+            choices: [
+                {
+                    text: "Маленькая глиняная чашка с рисунком кленового листа",
+                    action: () => {
+                        cozy += 2;
+                        notify("☕️ +2 Уют | Тёплое послание согревает душу");
+                        goTo(13);
+                    }
+                },
+                {
+                    text: "Старинная фарфоровая чашка с золотой каёмкой",
+                    action: () => {
+                        bold += 2;
+                        notify("✨ +2 Азарт | Загадочное послание интригует");
+                        goTo(14);
+                    }
+                },
+                {
+                    text: "Простая кружка с надписью «Для того, кто промок»",
+                    action: () => {
+                        mark += 2;
+                        notify("❤️ +2 Марк | Марк наблюдает за тобой с улыбкой");
+                        goTo(15);
+                    }
+                }
+            ]
+        },
+        13: {
+            speaker: "Записка из глиняной чашки",
+            text: "«Если ты читаешь это под шум дождя — знай, тучи не навсегда. Допей кофе, улыбнись бариста и вспомни, что дома тебя ждёт тепло. Твой анонимный друг».",
+            sprite: false,
+            next: 16
+        },
+        14: {
+            speaker: "Записка из фарфоровой чашки",
+            text: "«Встретимся здесь же в следующий четверг в семь вечера? Тот, кто сидит у окна с потрёпанным блокнотом. Жду тебя». (Похоже на чьё-то тайное свидание!)",
+            sprite: false,
+            next: 16
+        },
+        15: {
+            speaker: "Записка из простой кружки",
+            text: "«Марк делает лучший какао в городе, но никогда не признаётся, что сам съедает половину маршмеллоу. Спроси его об этом!». Ты невольно оборачиваешься.",
+            sprite: false,
+            next: 16
+        },
+        16: {
+            speaker: "Марк",
+            text: "«Ну что, нашла свою историю? Надеюсь, там не рецепт от похмелья, а то бывало и такое...» — он весело подмигивает, ставя чашку на столик.",
+            sprite: true
+        },
+        17: {
+            speaker: "Автор",
+            text: "За окном шумит ливень, по стеклу стекают капли, отражая огни вечернего города. Но здесь, в «Бриле», тепло и безопасно. И почему-то кажется, что этот вечер — только начало чего-то важного.",
+            sprite: true
+        },
+        18: {
+            speaker: "КОНЕЦ 1 СЕРИИ",
+            text: "Поздравляем! Ты прошла пилотный эпизод новеллы «Бриле»! Твои статы: Уют: " + cozy + ", Азарт: " + bold + ", Отношения с Марком: " + mark + ". Продолжение следует...",
+            sprite: false,
+            isEnd: true
+        }
+    };
+
+    function updateStats() {
+        document.getElementById('stat-cozy').innerText = cozy;
+        document.getElementById('stat-bold').innerText = bold;
+        document.getElementById('stat-mark').innerText = mark;
+    }
+
+    function notify(text) {
+        const notif = document.getElementById('notification');
+        notif.innerText = text;
+        notif.classList.add('show');
+        setTimeout(() => {
+            notif.classList.remove('show');
+        }, 3200);
+    }
+
+    function renderStep() {
+        updateStats();
+        const data = gameData[step];
+        const charNameElem = document.getElementById('char-name');
+        const textElem = document.getElementById('dialog-text');
+        const spriteContainer = document.getElementById('sprite-container');
+        const dialogBox = document.getElementById('dialog-box');
+        const choicesContainer = document.getElementById('choices-container');
+
+        // Speaker name
+        charNameElem.innerText = data.speaker;
+        textElem.innerText = data.text;
+
+        // Sprite visibility
+        if (data.sprite) {
+            spriteContainer.classList.add('active');
+        } else {
+            spriteContainer.classList.remove('active');
+        }
+
+        // Choices or normal next
+        if (data.choices) {
+            dialogBox.style.display = "none";
+            choicesContainer.style.display = "flex";
+            choicesContainer.innerHTML = "";
+            data.choices.forEach(c => {
+                const btn = document.createElement('div');
+                btn.className = "choice-btn";
+                btn.innerText = c.text;
+                btn.onclick = (e) => {
+                    e.stopPropagation();
+                    c.action();
+                };
+                choicesContainer.appendChild(btn);
+            });
+        } else {
+            dialogBox.style.display = "flex";
+            choicesContainer.style.display = "none";
+        }
+
+        if (data.isEnd) {
+            document.querySelector('.tap-prompt').innerText = "Начать заново 🔄";
+        } else {
+            document.querySelector('.tap-prompt').innerText = "Нажмите, чтобы продолжить ▶";
+        }
+    }
+
+    function nextStep() {
+        const data = gameData[step];
+        if (data.isEnd) {
+            cozy = 0;
+            bold = 0;
+            mark = 0;
+            step = 0;
+            renderStep();
+            return;
+        }
+        if (data.choices) return;
+
+        if (data.next !== undefined) {
+            step = data.next;
+        } else {
+            step++;
+        }
+
+        if (gameData[step]) {
+            renderStep();
+        }
+    }
+
+    function goTo(targetStep) {
+        step = targetStep;
+        renderStep();
+    }
+
+    // Initialize
+    renderStep();
+</script>
+</body>
+</html>
